@@ -325,7 +325,7 @@
     const wl = P.wallet === 'komisi' ? 'Komisi IM3' : (sp.sd > 0 ? `<img src="${A}logo_im3_small.png" style="height:10px;display:inline">&nbsp;Saldo MOBO<br><img src="${A}ic_wallet_outline.png" style="height:12px;display:inline">&nbsp;Saldo Darurat` : 'Saldo MOBO');
     const r2 = P.wallet === 'komisi' ? [['Dari Komisi IM3', fmt(price)]] : [['Dari Saldo MOBO', fmt(sp.mobo)], ['Dari Saldo Darurat', fmt(sp.sd)]];
     return sheet(`<div class="sbody"><div class="center t16">Konfirmasi Isi Pulsa</div><div class="center t12 grey" style="margin-top:6px">Periksa rincian transaksi Anda di bawah ini.</div>
-      <div class="rowsbox" style="margin-top:14px">${rows([['Nomor Pelanggan', (P.phone || '').replace(/\D/g, '')], ['Nominal Isi Pulsa', fmt(P.nom)], ['Nomor Outlet', '085612345678'], ['Wallet', wl], ['Harga', fmt(price), 1]])}</div>
+      <div class="rowsbox" style="margin-top:14px">${rows([['Nomor Pelanggan', (P.phone || '').replace(/\D/g, '')], ['Nominal Isi Pulsa', fmt(P.nom)], ['Nomor Outlet', '085698765432'], ['Wallet', wl], ['Harga', fmt(price), 1]])}</div>
       <div class="rowsbox" style="margin-top:12px">${rows(r2)}</div>
       <div class="t10 grey center" style="margin-top:12px">Ini adalah halaman konfirmasi akhir, tekan tombol di bawah untuk memproses pembayaran.</div></div>
       <div style="margin-top:12px"><button class="btn"${act('pulsaconfirm', 'Bayar (konfirmasi)')}>Bayar</button></div>`);
@@ -335,7 +335,7 @@
     return page('succ', `${topbar('', { close: true })}<div class="scroll p16">
       <div class="illu"><img src="${A}il_success.png" alt=""></div>
       <div class="center t20">Isi Pulsa Berhasil</div><div class="center t12 grey" style="margin-top:4px">TID • ABC12341234</div>
-      <div class="rowsbox" style="margin-top:20px">${rows([['Tanggal', dstr(P.ts)], ['Nomor Pelanggan', P.phone], ['Nominal Isi Pulsa', fmt(P.nom || P.price)], ['Nomor Outlet', '085612345678'], ['Wallet', P.wallet === 'komisi' ? 'Komisi IM3' : (P.sd > 0 ? 'Saldo MOBO<br>Saldo Darurat' : 'Saldo MOBO')], ['Harga', fmt(P.price), 1]])}</div>
+      <div class="rowsbox" style="margin-top:20px">${rows([['Tanggal', dstr(P.ts)], ['Nomor Pelanggan', P.phone], ['Nominal Isi Pulsa', fmt(P.nom || P.price)], ['Nomor Outlet', '085698765432'], ['Wallet', P.wallet === 'komisi' ? 'Komisi IM3' : (P.sd > 0 ? 'Saldo MOBO<br>Saldo Darurat' : 'Saldo MOBO')], ['Harga', fmt(P.price), 1]])}</div>
       <div class="rowsbox" style="margin-top:12px">${rows(r2)}</div>
       ${P.wallet !== 'komisi' && S.status !== 'offer' ? `<div class="rowsbox" style="margin-top:12px">${rows([['Sisa Saldo Darurat', fmt(S.sd)]])}</div>` : ''}
       <div style="height:24px"></div></div>

@@ -224,7 +224,7 @@
     topupconfirm() { go('topup_va', Object.assign(clone(top().p), { vts: Date.now() })); },
     vahow(k) { const p = top().p; p.how = (p.how == null ? 'ib' : p.how) === k ? '' : k; render(); },
     vadet() { go('va_detail', { src: clone(top().p) }); },
-    vacopy() { try { const w = navigator.clipboard && navigator.clipboard.writeText('80777085612345678'); if (w && w.catch) w.catch(() => { }); } catch (e) { } appToast('Nomor VA disalin'); },
+    vacopy() { try { const w = navigator.clipboard && navigator.clipboard.writeText('771241242145'); if (w && w.catch) w.catch(() => { }); } catch (e) { } appToast('Nomor VA disalin'); },
     vapaid() {
       if (!NAV.find(n => n.id === 'topup_va') || procBusy) return;
       while (NAV.length > 1 && top().id !== 'topup_va') NAV.pop();
@@ -724,7 +724,7 @@
         localStorage.removeItem(SKEY);
         SESSION = null; this.idx = 0; this.results = {}; this.tipSeen = false; this.mode = 'idle'; this.task = null; ut.innerHTML = '';
         setState(C.TASKS[0].start); NAV = [{ id: 'home', p: {}, k: ++kSeq }]; lastScreenKey = null; renderLayers(NAV);
-        MOD.form.name = ''; MOD.form.outlet = ''; MOD.form.city = ''; MOD.form.role = 'Pemilik'; MOD.open();
+        MOD.resetForm(); MOD.open();
       };
     }
   };
@@ -732,6 +732,28 @@
 
   // ------------------------------------------------------------------ moderator panel (hidden)
   const mod = $('#mod');
+  // picture for the guide: press and hold the clock, then the PIN pad
+  const GUIDE_FIG = `<svg class="gfig" viewBox="0 0 300 168" role="img" aria-label="Klik dan tahan jam di pojok kiri atas sampai layar PIN muncul, lalu masukkan PIN moderator">
+    <defs><clipPath id="gfPhone"><rect x="8" y="10" width="126" height="150" rx="16"/></clipPath></defs>
+    <g clip-path="url(#gfPhone)">
+      <rect x="8" y="10" width="126" height="150" fill="#fff"/>
+      <rect x="8" y="10" width="126" height="30" fill="#FFD400"/>
+      <rect x="20" y="78" width="102" height="9" rx="4.5" fill="#EEE"/><rect x="20" y="93" width="74" height="9" rx="4.5" fill="#EEE"/>
+      <rect x="20" y="110" width="102" height="9" rx="4.5" fill="#EEE"/>
+      <rect x="20" y="134" width="102" height="16" rx="8" fill="#5B2BB5"/>
+    </g>
+    <rect x="8" y="10" width="126" height="150" rx="16" fill="none" stroke="#2E1A5C" stroke-width="3"/>
+    <rect x="11" y="15" width="48" height="23" rx="11.5" fill="#EC008C" opacity=".18"/><rect x="15" y="18" width="40" height="17" rx="8.5" fill="#fff" stroke="#EC008C" stroke-width="2.5"/>
+    <text x="35" y="29.5" font-size="10" font-weight="800" fill="#1F1F20" text-anchor="middle">18:30</text>
+    <path d="M35 38 V52" stroke="#EC008C" stroke-width="2" stroke-linecap="round"/>
+    <rect x="14" y="52" width="84" height="20" rx="10" fill="#EC008C"/><text x="56" y="66" font-size="10.5" font-weight="800" fill="#fff" text-anchor="middle">Klik &amp; tahan</text>
+    <path d="M144 84 H160" stroke="#5B2BB5" stroke-width="3" stroke-linecap="round"/><path d="M156 78 L163 84 L156 90" fill="none" stroke="#5B2BB5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="170" y="10" width="122" height="150" rx="16" fill="#2E1A5C"/>
+    <text x="231" y="34" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">PIN moderator</text>
+    <g fill="#fff">${[0, 1, 2, 3].map(i => `<circle cx="${204 + i * 18}" cy="48" r="4"/>`).join('')}</g>
+    <g fill="rgba(255,255,255,.18)">${[0, 1, 2].map(r => [0, 1, 2].map(c => `<circle cx="${201 + c * 30}" cy="${74 + r * 26}" r="10"/>`).join('')).join('')}</g>
+    <g fill="#fff" font-size="10" font-weight="700" text-anchor="middle">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n, i) => `<text x="${201 + (i % 3) * 30}" y="${78 + Math.floor(i / 3) * 26}">${n}</text>`).join('')}</g>
+  </svg>`;
   const MOD = {
     form: { name: '', outlet: '', role: 'Pemilik', city: '', moderator: localStorage.getItem('ut_mod_name') || '', rec: localStorage.getItem('ut_rec_on') === '1', consent: false },
     // a PIN is asked each time the panel opens, so a participant or a stray visitor can't get in
@@ -748,7 +770,9 @@
       const old = $('#mGuide'); if (old) old.remove();
       const g = document.createElement('div'); g.id = 'mGuide';
       g.innerHTML = `<div class="mh"><h2>Panduan moderator</h2><p>Bacakan dan lakukan sebelum ponsel diserahkan ke peserta.</p></div>
-        <div class="gb">${C.GUIDE.map(sec => `<div class="box"><h4>${esc(sec.title)}</h4><ol>${sec.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}</div>
+        <div class="gb">${C.GUIDE.map(sec => `<div class="box"><h4>${esc(sec.title)}</h4><ol>${sec.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}
+          <div class="box"><h4>Kembali ke panel moderator</h4>${GUIDE_FIG}
+            <ol><li>Di layar mana pun, <b>klik dan tahan jam di pojok kiri atas</b> sampai layar input PIN muncul.</li><li>Masukkan PIN moderator. Panel moderator terbuka dan tugas peserta tetap tersimpan.</li><li>Ketuk <b>Lanjutkan sesi</b> atau <b>Tutup</b> untuk kembali ke tugas.</li></ol></div></div>
         <div class="gf"><div class="err" id="mGErr"></div><button class="mbtn" id="mGo">Mulai sesi</button><button class="mbtn sec" id="mGBack">Kembali ke form</button></div>`;
       mod.appendChild(g);
       $('#mGBack').onclick = () => g.remove();
@@ -771,8 +795,20 @@
         <button class="mbtn" id="mPushLocal">Kirim ke Google Sheet</button><div class="err" id="mPushMsg"></div></div>`;
     },
     refreshSync() { const el = $('#modSync'); if (el) el.textContent = ST.pendingCount() ? ST.pendingCount() + ' data menunggu dikirim' : 'Semua data terkirim'; },
+    // keep what the moderator has typed: any redraw (full screen, connection test, background refresh) starts from it
+    keepForm() {
+      const f = this.form; const v = id => { const el = document.getElementById(id); return el ? el.value : null; };
+      [['name', 'mName'], ['outlet', 'mOutlet'], ['city', 'mCity'], ['moderator', 'mMod']].forEach(([k, id]) => { const x = v(id); if (x !== null) f[k] = x; });
+      const ep = v('mEp'); if (ep !== null) this.epDraft = ep;
+    },
+    // next participant: clear the form, including fields still in the (hidden) panel, so keepForm can't bring them back
+    resetForm() {
+      Object.assign(this.form, { name: '', outlet: '', city: '', role: 'Pemilik' });
+      ['mName', 'mOutlet', 'mCity'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    },
     draw() {
-      const ep = ST.endpoint();
+      this.keepForm();
+      const ep = this.epDraft != null ? this.epDraft : ST.endpoint();
       // one box for everything this phone sends: session data and voice recordings go out with one button
       const rec = recOk();
       let conn = `<div class="box"><h4>Penyimpanan data &amp; rekaman</h4>
@@ -800,7 +836,7 @@
             <div class="note">Tes mikrofon ada di kotak Penyimpanan data &amp; rekaman di bawah.</div>
           </div>
           <button class="mbtn" id="mStart">Mulai sesi</button><div class="err" id="mErr"></div>
-          <div class="note">Setelah sesi dimulai, berikan ponsel ke peserta. Panel ini bisa dibuka lagi dengan menekan lama pojok kiri atas layar (jam) selama 1 detik.</div></div>
+          <div class="note">Setelah sesi dimulai, berikan ponsel ke peserta. Panel ini bisa dibuka lagi dengan klik dan tahan jam di pojok kiri atas layar sampai layar input PIN muncul.</div></div>
           ${document.fullscreenEnabled ? `<div class="box"><button class="mbtn sec" id="mFull">${document.fullscreenElement ? 'Keluar dari layar penuh' : 'Layar penuh'}</button><div class="note">Gunakan layar penuh supaya prototipe terasa seperti aplikasi asli.</div></div>` : ''}`;
       } else {
         const tasks = UT.tasks();
@@ -1046,7 +1082,7 @@
         log({ type: 'ut', what: 'paused_for_new' }); saveSession(); remoteDirty = true; commit(); recFinish();
         localStorage.removeItem(SKEY);
         SESSION = null; UT.idx = 0; UT.results = {}; UT.tipSeen = false; UT.mode = 'idle'; UT.task = null; ut.innerHTML = '';
-        this.form.name = ''; this.form.outlet = ''; this.form.city = ''; this.form.role = 'Pemilik'; this.draw();
+        this.resetForm(); this.draw();
       });
       on('mEnd', () => {
         const b = $('#mEnd');
@@ -1058,7 +1094,7 @@
         SESSION.status = SESSION.status === 'done' ? 'done' : 'ended'; SESSION.endedAt = Date.now(); if (note) SESSION.endNote = note;
         ST.enqueue({ session: SESSION }); commit(); localStorage.removeItem(SKEY); recFinish();
         SESSION = null; UT.idx = 0; UT.results = {}; UT.tipSeen = false; UT.mode = 'idle'; ut.innerHTML = '';
-        this.form.name = ''; this.form.outlet = ''; this.form.city = ''; this.draw();
+        this.resetForm(); this.draw();
       });
     }
   };
@@ -1068,6 +1104,7 @@
     const startP = e => { e.preventDefault(); tm = setTimeout(() => MOD.open(), 1000); };
     const endP = () => clearTimeout(tm);
     hot.addEventListener('pointerdown', startP); hot.addEventListener('pointerup', endP); hot.addEventListener('pointerleave', endP); hot.addEventListener('pointercancel', endP);
+    hot.addEventListener('contextmenu', e => e.preventDefault());   // Android long-press menu would cancel the press
   })();
 
   function newSid() { return 'S' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); }

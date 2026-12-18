@@ -120,7 +120,7 @@
       expected: ['home', 'sd_withdraw', 'wd_confirm', 'pin', 'processing', 'wd_success'] },
 
     { id: 'S3', scenario: 'S3', title: 'Penggunaan saldo darurat', end: 'pulsa_success', goal: 'pulsa50', feedback: true,
-      text: 'Pelanggan meminta Anda untuk isi ulang pulsa 50.000, gunakan saldo darurat yang sudah Anda tarik untuk menyelesaikan transaksi ini.',
+      text: 'Pelanggan meminta Anda untuk isi ulang pulsa 50.000 ke nomor Indosat 085612345678, gunakan saldo darurat yang sudah Anda tarik untuk menyelesaikan transaksi ini.',
       start: partialLoan(404000, 400000, 15000, [H_WD_PART]), startScreen: 'home',
       expected: ['home', 'pulsa', 'pulsa_confirm', 'pin', 'processing', 'pulsa_success'] },
 

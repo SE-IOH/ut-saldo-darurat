@@ -295,7 +295,7 @@
       <div class="grid" style="grid-template-columns:260px 340px minmax(0,1fr);align-items:start">
         <div class="card" style="padding:10px"><div class="small muted" style="padding:4px 6px 8px">Layar · diurutkan dari salah ketuk tertinggi</div><div class="scrlist">
           ${list.map(s => `<button data-sc="${s.id}" class="${s.id === view.screen ? 'on' : ''}"><span>${esc(scrName(s.id))}</span><span class="c">${pct(s.misRate)} salah · ${s.visits}×</span></button>`).join('') || '<div class="muted small">Belum ada data</div>'}</div></div>
-        <div><div id="hm"></div><div class="legend" style="margin-top:10px">${view.hmMode === 'heat' ? '<span><i style="background:linear-gradient(90deg,#cce3fd,#257de0,#0e3d7e);width:60px"></i>Sedikit → banyak ketukan</span>' : '<span><i style="background:var(--acc);border-radius:50%"></i>Ketukan</span>'}<span><i style="background:var(--crit);border-radius:50%"></i>Salah ketuk</span></div></div>
+        <div><div id="hm"></div><div class="legend" style="margin-top:10px">${view.hmMode === 'heat' ? '<span><i style="background:linear-gradient(90deg,#2eb85c,#f6d628,#ba1622);width:60px"></i>Sedikit → banyak ketukan</span><span><i style="background:#1E1436;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px #ccc"></i>Salah ketuk</span>' : '<span><i style="background:var(--acc);border-radius:50%"></i>Ketukan</span><span><i style="background:var(--crit);border-radius:50%"></i>Salah ketuk</span>'}</div></div>
         <div>${cur ? `<div class="grid g2" style="margin-bottom:14px">${statBox('Kunjungan', cur.visits)}${statBox('Ketukan', cur.taps)}${statBox('Salah ketuk', pct(cur.misRate, 1), cur.mis + ' ketukan')}${statBox('Rata-rata waktu', dur(cur.avgTime))}</div>
           <div class="card"><h3>Apa yang diketuk</h3><p class="sub">"Area kosong" = ketukan di bagian yang tidak bisa diketuk.</p>
           <table class="t"><thead><tr><th>Elemen</th><th class="n">Ketukan</th><th class="n">Salah</th></tr></thead><tbody>${hits.slice(0, 14).map(h => `<tr><td>${esc(h.hit)}</td><td class="n">${h.n}</td><td class="n">${h.mis ? `<b style="color:var(--crit-tx)">${h.mis}</b>` : '0'}</td></tr>`).join('')}</tbody></table></div>
@@ -340,7 +340,7 @@
     pts.forEach(p => {
       if (opts.mode === 'dots' || p.mis) {
         ctx.beginPath(); ctx.arc(p.x, p.y, opts.mode === 'dots' ? 5 : 4, 0, Math.PI * 2);
-        ctx.fillStyle = p.mis ? 'rgba(220,60,61,.75)' : 'rgba(91,43,181,.55)'; ctx.fill();
+        ctx.fillStyle = p.mis ? (opts.mode === 'heat' ? 'rgba(30,20,54,.9)' : 'rgba(220,60,61,.75)') : 'rgba(91,43,181,.55)'; ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
       }
     });
@@ -352,7 +352,7 @@
     pts.forEach(p => { const g = o.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = g; o.fillRect(p.x - r, p.y - r, r * 2, r * 2); });
     const img = o.getImageData(0, 0, w, h); const d = img.data;
     let max = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > max) max = d[i];
-    const stops = [[204, 227, 253], [132, 185, 243], [51, 140, 237], [35, 112, 205], [23, 87, 172], [14, 61, 126]];
+    const stops = [[46, 184, 92], [140, 206, 62], [246, 214, 40], [247, 150, 32], [228, 68, 48], [186, 22, 34]];
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3]; if (!a) continue; const tt = a / max; const f = tt * (stops.length - 1); const k = Math.min(stops.length - 2, Math.floor(f)); const fr = f - k;
       d[i] = stops[k][0] + (stops[k + 1][0] - stops[k][0]) * fr; d[i + 1] = stops[k][1] + (stops[k + 1][1] - stops[k][1]) * fr; d[i + 2] = stops[k][2] + (stops[k + 1][2] - stops[k][2]) * fr;
