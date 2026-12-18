@@ -515,3 +515,14 @@ body:not(.mobile) #device{border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.
 #device.kb #ut .ut-sheet{bottom:var(--kb);max-height:calc(100% - var(--kb) - 24px)!important;border-radius:24px}
 #device.kb #mod .mb{padding-bottom:calc(var(--kb) + 16px)}
 #mGuide .gfig{display:block;width:100%;height:auto;margin:2px 0 12px}#mGuide .box ol b{font-weight:800}
+#mGuide .gsec summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#mGuide .gsec summary::-webkit-details-marker{display:none}
+#mGuide .gsec summary h4{flex:1;margin:0}
+#mGuide .gsec .chev{width:10px;height:10px;border-right:2.5px solid #5B2BB5;border-bottom:2.5px solid #5B2BB5;transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .2s}
+#mGuide .gsec[open] .chev{transform:rotate(-135deg);margin-top:4px}
+#mGuide .gsec[open] summary{margin-bottom:12px}
+/* moderator fields: always white when filled, including after browser autofill; purple border while typing */
+#mod input[type=text],#mod input[type=url],#mod textarea{color:#1F1F20;background:#fff!important;opacity:1;-webkit-text-fill-color:#1F1F20}
+#mod input[type=text]:focus,#mod input[type=url]:focus,#mod textarea:focus{outline:none;border-color:#5B2BB5;box-shadow:0 0 0 3px rgba(91,43,181,.15)}
+#mod input:-webkit-autofill,#mod input:-webkit-autofill:hover,#mod input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:#1F1F20!important;caret-color:#1F1F20;transition:background-color 99999s}
+#mod input:autofill{box-shadow:0 0 0 40px #fff inset!important}

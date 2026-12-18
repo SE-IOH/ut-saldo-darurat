@@ -770,9 +770,9 @@
       const old = $('#mGuide'); if (old) old.remove();
       const g = document.createElement('div'); g.id = 'mGuide';
       g.innerHTML = `<div class="mh"><h2>Panduan moderator</h2><p>Bacakan dan lakukan sebelum ponsel diserahkan ke peserta.</p></div>
-        <div class="gb">${C.GUIDE.map(sec => `<div class="box"><h4>${esc(sec.title)}</h4><ol>${sec.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}
-          <div class="box"><h4>Kembali ke panel moderator</h4>${GUIDE_FIG}
-            <ol><li>Di layar mana pun, <b>klik dan tahan jam di pojok kiri atas</b> sampai layar input PIN muncul.</li><li>Masukkan PIN moderator. Panel moderator terbuka dan tugas peserta tetap tersimpan.</li><li>Ketuk <b>Lanjutkan sesi</b> atau <b>Tutup</b> untuk kembali ke tugas.</li></ol></div></div>
+        <div class="gb">${C.GUIDE.map(sec => `<details class="box gsec"><summary><h4>${esc(sec.title)}</h4><i class="chev"></i></summary><ol>${sec.items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>`).join('')}
+          <details class="box gsec"><summary><h4>Kembali ke panel moderator</h4><i class="chev"></i></summary>${GUIDE_FIG}
+            <ol><li>Di layar mana pun, <b>klik dan tahan jam di pojok kiri atas</b> sampai layar input PIN muncul.</li><li>Masukkan PIN moderator. Panel moderator terbuka dan tugas peserta tetap tersimpan.</li><li>Ketuk <b>Lanjutkan sesi</b> atau <b>Tutup</b> untuk kembali ke tugas.</li></ol></details></div>
         <div class="gf"><div class="err" id="mGErr"></div><button class="mbtn" id="mGo">Mulai sesi</button><button class="mbtn sec" id="mGBack">Kembali ke form</button></div>`;
       mod.appendChild(g);
       $('#mGBack').onclick = () => g.remove();
@@ -819,17 +819,17 @@
           ${ST.mode() === 'sheet' ? '' : '<div class="note">Rekaman disimpan di ponsel ini. Setelah URL Apps Script diisi, rekaman otomatis diunggah ke Google Drive saat sesi selesai.</div>'}` : ''}
         <button class="mbtn" id="mSync">${rec && ST.mode() === 'sheet' ? 'Kirim data &amp; rekaman sekarang' : 'Kirim data sekarang'}</button><div class="err" id="mSyncMsg"></div>
         ${this.localBox()}
-        <label>URL Apps Script (dari tim riset)</label><input type="url" id="mEp" value="${esc(ep)}" placeholder="https://script.google.com/macros/s/.../exec">
+        <label>URL Apps Script (dari tim riset)</label><input type="url" id="mEp" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(ep)}" placeholder="https://script.google.com/macros/s/.../exec">
         <button class="mbtn sec" id="mEpSave">Simpan & tes koneksi</button><div class="err" id="mEpMsg"></div></div>`;
       let body;
       if (!SESSION || SESSION.status !== 'active') {
         const f = this.form;
         body = `<div class="box"><h4>Daftar peserta</h4><div class="note" style="margin:0 0 8px">Lanjutkan sesi yang dijeda atau tertutup tidak sengaja. Peserta akan kembali ke layar dan tugas terakhirnya.</div><div id="mResume"><div class="note">Memuat…</div></div></div><div class="box"><h4>Sesi baru</h4>
-          <label>Nama peserta</label><input type="text" id="mName" value="${esc(f.name)}" placeholder="mis. Budi Santoso">
-          <label>Nama toko</label><input type="text" id="mOutlet" value="${esc(f.outlet)}" placeholder="mis. Toko Berkah Cell">
+          <label>Nama peserta</label><input type="text" id="mName" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(f.name)}" placeholder="mis. Budi Santoso">
+          <label>Nama toko</label><input type="text" id="mOutlet" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(f.outlet)}" placeholder="mis. Toko Berkah Cell">
           <label>Peran peserta</label><div class="seg" id="mRole">${['Pemilik', 'Frontliner'].map(r => `<button class="${f.role === r ? 'on' : ''}" data-r="${r}">${r}</button>`).join('')}</div>
-          <label>Kota</label><input type="text" id="mCity" value="${esc(f.city)}" placeholder="mis. Bekasi">
-          <label>Nama moderator</label><input type="text" id="mMod" value="${esc(f.moderator)}" placeholder="Nama Anda">
+          <label>Kota</label><input type="text" id="mCity" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(f.city)}" placeholder="mis. Bekasi">
+          <label>Nama moderator</label><input type="text" id="mMod" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(f.moderator)}" placeholder="Nama Anda">
           <label>Rekam suara</label><div class="seg" id="mRec"><button class="${f.rec ? 'on' : ''}" data-v="1">Aktif</button><button class="${f.rec ? '' : 'on'}" data-v="0">Nonaktif</button></div>
           <div id="mRecBox" style="${f.rec ? '' : 'display:none'}">
             <button class="ck${f.consent ? ' on' : ''}" id="mConsent"><span class="cb"></span><span>Peserta sudah setuju suaranya direkam untuk keperluan riset.</span></button>
