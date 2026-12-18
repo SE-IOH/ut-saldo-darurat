@@ -382,7 +382,7 @@
         <div><div class="card"><div class="row"><button class="btn pri" id="rpPlay">▶ Putar</button><div class="seg" id="rpSpd"><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div><span class="spacer"></span><span class="small muted" id="rpClock">0d / ${dur(a.end - a.start)}</span></div>
           <div class="rp-aud" id="rpAud"><span class="muted">🎙 Memeriksa rekaman suara…</span></div>
           <div class="timeline" id="rpTl"><div class="prog"></div><div class="head"></div></div>
-          <div class="legend"><span><i style="background:#1E1436;opacity:.4"></i>Pindah layar</span><span><i style="background:var(--acc);opacity:.6"></i>Ketukan</span><span><i style="background:var(--crit)"></i>Salah ketuk</span>${a.restarts ? '<span><i style="background:var(--s7);width:4px"></i>Tugas diulang</span>' : ''}${a.gaveUp ? '<span><i style="background:var(--crit);width:4px"></i>Menyerah</span>' : ''}${a.misses && a.misses.length ? '<span><i style="background:var(--warn);width:4px"></i>Hasil belum sesuai</span>' : ''}</div>
+          <div class="legend"><span><i style="background:#1E1436;opacity:.4"></i>Pindah layar</span><span><i style="background:var(--acc);opacity:.6"></i>Ketukan</span><span><i style="background:var(--crit)"></i>Salah ketuk</span>${a.fb && a.replayEnd > a.end + 1000 ? '<span><i style="background:repeating-linear-gradient(45deg,rgba(91,43,181,.15) 0 3px,rgba(91,43,181,.3) 3px 6px)"></i>Tanya jawab &amp; masukan</span>' : ''}${a.restarts ? '<span><i style="background:var(--s7);width:4px"></i>Tugas diulang</span>' : ''}${a.gaveUp ? '<span><i style="background:var(--crit);width:4px"></i>Menyerah</span>' : ''}${a.misses && a.misses.length ? '<span><i style="background:var(--warn);width:4px"></i>Hasil belum sesuai</span>' : ''}</div>
           <div class="row small" style="margin-bottom:8px"><span class="muted">Alur:</span>${pathHtml(a.path, D.taskById[a.tid].expected)}</div>
           <div class="evlog" id="rpLog"></div></div></div></div>` : '<div class="empty">Tidak ada percobaan.</div>'}`;
     $('#rpP').onchange = e => { view.rpSid = e.target.value; view.rpTid = null; render(); };
@@ -407,15 +407,24 @@
 
   function replay(a) {
     const evs = a.events.concat(a.explore || []).filter(e => e.type === 'screen' || e.type === 'tap' || e.type === 'push' || e.type === 'task_restart' || e.type === 'task_giveup' || (e.type === 'biz' && e.what === 'goal_not_met'));
-    const t0 = a.start, T = Math.max(1000, (evs.length ? evs[evs.length - 1].t : a.end) - t0 + 600);
+    // the task's end and the feedback sent afterwards are shown in the log; the replay runs until the feedback
+    const rEnd = a.replayEnd || a.end;
+    evs.push({ type: 'x_end', t: a.end, outcome: a.outcome });
+    if (a.fb) evs.push({ type: 'x_fb', t: a.fb.t, fb: a.fb });
+    evs.sort((x, y) => x.t - y.t);
+    const t0 = a.start, T = Math.max(1000, Math.max(evs.length ? evs[evs.length - 1].t : a.end, rEnd) - t0 + 600);
+    const qaFrom = (a.end - t0) / T * 100, qaTo = (rEnd - t0) / T * 100;
     const ifr = $('#rpF'), vp = $('#rpVp'), tl = $('#rpTl'), logEl = $('#rpLog');
     const sc = 308 / 360; ifr.style.transform = `scale(${sc})`; ifr.style.height = '800px';
     let m = { H: 800, topH: 0, vh: 800 }; let curScreen = null; let playing = false, spd = 1, pos = 0, raf = null, last = 0, idx = 0;
     const MK = { task_restart: ['rs', 'Tugas diulang'], task_giveup: ['gu', 'Peserta menyerah, lalu dibantu'], biz: ['gm', 'Hasil belum sesuai'] };
-    tl.insertAdjacentHTML('beforeend', evs.map(e => MK[e.type]
+    if (rEnd > a.end + 1000) tl.insertAdjacentHTML('beforeend', `<div class="qa" style="left:${qaFrom}%;width:${qaTo - qaFrom}%" data-tip="Tanya jawab &amp; masukan · ${dur(rEnd - a.end)}"></div>`);
+    tl.insertAdjacentHTML('beforeend', evs.filter(e => e.type !== 'x_end' && e.type !== 'x_fb').map(e => MK[e.type]
       ? `<div class="mk big ${MK[e.type][0]}" data-tip="${MK[e.type][1]}${e.got ? ': ' + esc(e.got) : ''} · ${dur(e.t - t0)}" style="left:${(e.t - t0) / T * 100}%"></div>`
       : `<div class="mk ${e.type === 'screen' ? 'scr' : (e.mis ? 'mis' : '')}" style="left:${(e.t - t0) / T * 100}%"></div>`).join(''));
-    logEl.innerHTML = evs.map((e, i) => `<div data-i="${i}"><span class="tm">${dur(e.t - t0)}</span><span class="${e.mis ? 'mis' : ''}">${e.type === 'biz' ? `<b style="color:var(--warn-tx)">⚠ Sampai layar akhir, hasil belum sesuai: ${esc(e.got || '')}</b>` : e.type === 'task_restart' ? '<b>↺ Tugas diulang dari awal' + (e.n > 1 ? ' (ke-' + e.n + ')' : '') + '</b>' : e.type === 'task_giveup' ? '<b style="color:var(--crit-tx)">🏳 Peserta menyerah · moderator mulai membantu</b>' : e.type === 'screen' ? '📱 ' + esc(scrName(e.screen)) : e.type === 'push' ? '🔔 Notifikasi DSE masuk' : (e.mis ? '✕ Salah ketuk' + (e.hit ? ': ' + esc(e.hit) : ' di area kosong') : '• ' + esc(e.hit || 'Ketuk'))}${e.ph === 'x' ? ' <span class="muted">(eksplorasi)</span>' : ''}</span></div>`).join('');
+    logEl.innerHTML = evs.map((e, i) => `<div data-i="${i}"><span class="tm">${dur(e.t - t0)}</span><span class="${e.mis ? 'mis' : ''}">${e.type === 'x_end' ? `<b>${e.outcome === 'done' ? '✓ Tugas selesai' : e.outcome === 'skip' ? '– Tugas dilewati' : '■ Tugas berhenti'}${rEnd > a.end + 1000 ? ' · tanya jawab dimulai' : ''}</b>`
+      : e.type === 'x_fb' ? `<b>✎ Masukan dikirim</b>${e.fb.rating ? ' · rating ' + e.fb.rating : ''}${(e.fb.answers || []).filter(x => x && x.a).map(x => `<div class="muted small" style="padding-left:14px">“${esc(String(x.a))}”</div>`).join('')}`
+      : e.type === 'biz' ? `<b style="color:var(--warn-tx)">⚠ Sampai layar akhir, hasil belum sesuai: ${esc(e.got || '')}</b>` : e.type === 'task_restart' ? '<b>↺ Tugas diulang dari awal' + (e.n > 1 ? ' (ke-' + e.n + ')' : '') + '</b>' : e.type === 'task_giveup' ? '<b style="color:var(--crit-tx)">🏳 Peserta menyerah · moderator mulai membantu</b>' : e.type === 'screen' ? '📱 ' + esc(scrName(e.screen)) : e.type === 'push' ? '🔔 Notifikasi DSE masuk' : (e.mis ? '✕ Salah ketuk' + (e.hit ? ': ' + esc(e.hit) : ' di area kosong') : '• ' + esc(e.hit || 'Ketuk'))}${e.ph === 'x' ? ' <span class="muted">(eksplorasi)</span>' : ''}</span></div>`).join('');
     function showScreen(e) {
       const R = ifr.contentWindow && ifr.contentWindow.UTRENDER; if (!R) return;
       m = R.show({ screen: e.screen, p: e.p, base: e.base, bp: e.bp, st: e.st, vh: e.vh || 800 });
@@ -430,17 +439,28 @@
     }
     function apply(i) {
       const e = evs[i];
+      if (e.type === 'x_end') { if (rEnd > a.end + 1000) qaShow(true); return markRow(i); }
+      if (e.type === 'x_fb') { qaShow(false); return markRow(i); }
       if (e.type === 'screen') showScreen(e); else if (e.type === 'tap') tapAt(e);
       else if (MK[e.type]) { const b = document.createElement('div'); b.className = 'rp-flag ' + MK[e.type][0]; b.textContent = MK[e.type][1]; vp.appendChild(b); setTimeout(() => b.remove(), 2200); }
       else if (e.type === 'push') { const b = document.createElement('div'); b.className = 'push'; b.textContent = 'iSimpel+ · DSE isi ulang saldo sebesar ' + (e.amt || '').toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); vp.appendChild(b); setTimeout(() => b.remove(), 2500); }
-      $$('#rpLog div').forEach(x => x.classList.toggle('cur', +x.dataset.i === i));
+      markRow(i);
+    }
+    function markRow(i) {
+      $$('#rpLog > div').forEach(x => x.classList.toggle('cur', +x.dataset.i === i));
       const row = logEl.querySelector(`[data-i="${i}"]`); if (row) row.scrollIntoView({ block: 'nearest' });
+    }
+    function qaShow(on) {
+      let b = vp.querySelector('.rp-qa');
+      if (on && !b) { b = document.createElement('div'); b.className = 'rp-qa'; b.innerHTML = '<b>Tanya jawab &amp; masukan</b><span>Peserta mengisi lembar masukan bersama moderator. Dengarkan rekaman suara.</span>'; vp.appendChild(b); }
+      if (!on && b) b.remove();
     }
     function seek(p) {
       pos = Math.max(0, Math.min(T, p)); idx = 0;
       // render the last screen before pos
       let lastScr = null; evs.forEach((e, i) => { if (e.t - t0 <= pos) { if (e.type === 'screen') lastScr = e; idx = i + 1; } });
       if (lastScr) showScreen(lastScr); else if (evs[0] && evs[0].type === 'screen') showScreen(evs[0]);
+      qaShow(rEnd > a.end + 1000 && t0 + pos >= a.end && t0 + pos < rEnd);
       ui(); if (au.src) { const p = aparts.find(x => t0 + pos >= x.t0 && t0 + pos <= x.t1); if (p && p === acur) au.currentTime = (t0 + pos - p.t0) / 1000; } lastSync = 0; audSync();
     }
     // voice: play the recording that covers the replay's current moment, at the same speed
@@ -452,7 +472,7 @@
     au.onplaying = () => audMsg('Memutar.');
     au.onerror = () => audMsg('Browser ini tidak bisa memutar file rekaman ini' + (acur && /webm/.test(acur.type || '') ? ' (format WebM dari Android; Safari sering tidak bisa). Buka dashboard di Chrome, atau unduh rekamannya.' : '. Coba unduh rekamannya.'), true);
     audioFor(a.sid).then(async ps => {
-      aparts = ps.filter(p => p.t1 >= a.start - 1000 && p.t0 <= (a.end || a.start) + 1000);
+      aparts = ps.filter(p => p.t1 >= a.start - 1000 && p.t0 <= (rEnd || a.start) + 1000);
       const box = $('#rpAud'); if (!box) return;
       const rec = sess.audio && sess.audio.on;
       if (aparts.length) {
@@ -469,7 +489,7 @@
         } catch (e) { audMsg('Gagal memuat rekaman dari Google Drive: ' + esc(e.message || String(e)) + ' <a href="#" id="rpAudRetry">Coba lagi</a>', true);
           const r = $('#rpAudRetry'); if (r) r.onclick = ev => { ev.preventDefault(); aparts.forEach(p => { p.url = null; }); delete AUD[a.sid]; go('replay'); }; }
       } else {
-        const where = ps.length ? `Rekaman sesi ini mencakup ${ps.map(p => hm(p.t0) + '–' + hm(p.t1)).join(', ')}, tidak selama tugas ini (${hm(a.start)}–${hm(a.end || a.start)}).`
+        const where = ps.length ? `Rekaman sesi ini mencakup ${ps.map(p => hm(p.t0) + '–' + hm(p.t1)).join(', ')}, tidak selama tugas ini (${hm(a.start)}–${hm(rEnd || a.start)}).`
           : rec ? (ST.mode() === 'sheet' ? 'Rekaman suara sesi ini belum diunggah: buka panel moderator di ponsel yang dipakai dan ketuk Kirim data & rekaman sekarang.'
             : 'Rekaman suara tersimpan di Google Drive. Dashboard ini belum terhubung ke Google Sheet (menu Pengaturan Data), jadi rekamannya tidak terlihat di sini.')
           : 'Sesi ini tanpa rekaman suara.';

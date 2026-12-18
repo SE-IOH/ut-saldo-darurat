@@ -46,6 +46,11 @@
       if (cur && !cur.closed) close('abandon');
       // attempts at tasks that no longer exist (an earlier version of the task list) are left out
       const ats = Object.values(att).filter(a => taskById[a.tid]).map(a => finishAttempt(a, taskById[a.tid]));
+      // replay and voice run on until the moderator sends the feedback (the Q&A and follow-up questions after the task)
+      ats.forEach(a => {
+        const f = feedback.filter(x => x.sid === s.sid && x.tid === a.tid && x.t >= a.end - 1000).sort((x, y) => x.t - y.t)[0];
+        a.fb = f || null; a.replayEnd = f ? Math.max(a.end, f.t) : a.end;
+      });
       ats.forEach(a => attempts.push(a));
       const fbs = feedback.filter(f => f.sid === s.sid);
       const done = ats.filter(a => a.success).length;
