@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Uji Usabilitas · Saldo Darurat</title>
+<meta name="claude:search" content="Usability test dashboard for the Saldo Darurat prototype. Shows task success, misclicks, tap heatmaps on the real screens, expected vs actual paths, session replay, participant feedback with tags and a quote bank, a findings log, and a slide report with participant include or exclude.">
+<link rel="stylesheet" href="dash.css">
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><b>Uji Usabilitas</b><span>Saldo Darurat · Outlet Telco Loan</span></div>
+    <nav id="nav"></nav>
+    <div class="foot"><a href="../index.html" style="color:#C9B4FF">Buka prototipe</a></div>
+  </aside>
+  <main>
+    <div class="topbar"><h1 id="title">Ringkasan</h1><div class="row" id="meta"></div><label class="small row" style="gap:6px;color:var(--tx-2)" title="Muat data terbaru setiap 30 detik"><input type="checkbox" id="auto">Otomatis</label><button class="btn" id="refresh" title="Muat ulang data">↻ Muat ulang</button></div>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+<script src="../shared/config.js"></script>
+<script src="../shared/store.js"></script>
+<script src="../shared/rec.js"></script>
+<script src="../shared/pin.js"></script>
+<script src="analytics.js"></script>
+<script src="dash.js"></script>
+<script src="report.js"></script>
+
+</body>
+</html>

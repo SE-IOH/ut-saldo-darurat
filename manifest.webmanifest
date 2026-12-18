@@ -1,0 +1,10 @@
+{
+  "name": "iSimpel+",
+  "short_name": "iSimpel+",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#FFD506",
+  "theme_color": "#FFD506",
+  "icons": [{ "src": "assets/card_wallet.png", "sizes": "166x166", "type": "image/png" }]
+}

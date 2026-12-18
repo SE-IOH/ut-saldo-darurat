@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#FFD506">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>iSimpel+</title>
+<meta name="claude:search" content="Mobile web prototype of the iSimpel+ outlet app for testing the Saldo Darurat (outlet balance loan) feature. A moderator starts a session, the participant works through 16 tasks shown in a bottom drawer, and every tap and screen is recorded for the usability dashboard. Looks like an Indonesian telco reseller app with yellow and pink branding.">
+<script>if (location.hash === '#dashboard') location.replace('dashboard/index.html');</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<div id="device">
+  <div class="statusbar"><span class="t"><span id="sbTime">05:05</span><img src="assets/sb_left.png" alt=""></span><span class="r"><img src="assets/sb_right.png" alt=""></span></div>
+  <div id="sbhot" aria-hidden="true"></div>
+  <div id="layers"></div>
+  <div id="ut"></div>
+  <div id="mod"></div>
+</div>
+<script src="shared/config.js"></script>
+<script src="shared/store.js"></script>
+<script src="shared/rec.js"></script>
+<script src="shared/pin.js"></script>
+<script src="app/screens.js"></script>
+<script src="app/app.js"></script>
+</body>
+</html>
