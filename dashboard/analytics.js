@@ -65,7 +65,11 @@
     const oldOnly = p => !p.attempts.length && p.events.some(e => e.type === 'task_start' && !taskById[e.tid]);
     const hidden = participants.filter(oldOnly).length;
     for (let i = participants.length - 1; i >= 0; i--) if (oldOnly(participants[i])) participants.splice(i, 1);
-    participants.forEach((p, i) => { p.n = i + 1; p.label = 'P' + String(i + 1).padStart(2, '0'); });
+    participants.forEach((p, i) => {
+      p.n = i + 1; p.code = 'P' + String(i + 1).padStart(2, '0');
+      // the participant's name is shown everywhere, with the short code to keep people with the same name apart
+      p.label = p.name ? p.code + ' · ' + String(p.name).trim() : p.code;
+    });
     const P = Object.fromEntries(participants.map(p => [p.sid, p]));
     attempts.forEach(a => { a.p = P[a.sid]; });
     feedback.forEach(f => { f.p = P[f.sid]; });

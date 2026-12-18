@@ -195,9 +195,9 @@
   // ---------- participants
   VIEWS.participants = el => {
     const ps = D.participants;
-    el.innerHTML = `<div class="card" style="padding:6px 8px"><table class="t"><thead><tr><th>Sertakan</th><th>ID</th><th>Outlet</th><th>Peran</th><th>Kota</th><th>Moderator</th><th>Mulai</th><th class="n">Durasi</th><th class="n">Berhasil</th><th class="n">Salah ketuk</th><th class="n">Skor</th><th>Status</th><th></th></tr></thead><tbody>
+    el.innerHTML = `<div class="card" style="padding:6px 8px"><table class="t"><thead><tr><th>Sertakan</th><th>Peserta</th><th>Outlet</th><th>Peran</th><th>Kota</th><th>Moderator</th><th>Mulai</th><th class="n">Durasi</th><th class="n">Berhasil</th><th class="n">Salah ketuk</th><th class="n">Skor</th><th>Status</th><th></th></tr></thead><tbody>
       ${ps.map(p => { const taps = p.attempts.reduce((s, a) => s + a.taps.length, 0), mis = p.attempts.reduce((s, a) => s + a.mis, 0);
-        return `<tr class="${p.included ? '' : 'off'}"><td><input type="checkbox" data-inc="${p.sid}" ${p.included ? 'checked' : ''} style="opacity:1"></td><td><b>${p.label}</b></td><td>${esc(p.outlet)}</td><td>${esc(p.role)}</td><td>${esc(p.city)}</td><td>${esc(p.moderator)}</td><td class="small">${dmy(p.startedAt)}</td><td class="n">${dur(p.dur)}</td><td class="n">${p.done}/${p.total}</td><td class="n">${pct(taps ? mis / taps : null, 1)}</td><td class="n">${num(p.rating)}</td>
+        return `<tr class="${p.included ? '' : 'off'}"><td><input type="checkbox" data-inc="${p.sid}" ${p.included ? 'checked' : ''} style="opacity:1"></td><td><b>${esc(p.label)}</b></td><td>${esc(p.outlet)}</td><td>${esc(p.role)}</td><td>${esc(p.city)}</td><td>${esc(p.moderator)}</td><td class="small">${dmy(p.startedAt)}</td><td class="n">${dur(p.dur)}</td><td class="n">${p.done}/${p.total}</td><td class="n">${pct(taps ? mis / taps : null, 1)}</td><td class="n">${num(p.rating)}</td>
         <td>${p.status === 'done' ? '<span class="status good"><i>✓</i>Selesai</span>' : (p.status === 'active' ? `<span class="status warn" data-tip="${p.progress ? 'Terakhir aktif ' + esc(dmy(p.progress.last)) + (p.progress.screen ? ' di layar ' + esc(scrName(p.progress.screen)) : '') : ''}"><i>…</i>Berjalan${p.progress && p.progress.cur ? ' · ' + esc(p.progress.cur) : ''}</span>` : `<span class="status na" ${p.endNote ? `data-tip="${esc(p.endNote)}"` : ''}><i>–</i>Dihentikan${p.endNote ? ' 📝' : ''}</span>`)}</td>
         <td><button class="btn sm" data-pd="${p.sid}">Detail</button></td></tr>`; }).join('')}
       </tbody></table></div>
@@ -213,7 +213,7 @@
   function participantDetail(sid) {
     const p = D.P[sid]; const box = $('#pdetail');
     const fbs = D.feedback.filter(f => f.sid === sid);
-    box.innerHTML = `${p.included ? '' : '<div class="note warn" style="margin-bottom:10px">Peserta ini tidak disertakan dalam analisis dan laporan.</div>'}<div class="sec-title"><div><h2>${p.label} · ${esc(p.outlet)}</h2><p>${esc(p.role)} · ${esc(p.city)} · moderator ${esc(p.moderator)} · ${esc((p.device && p.device.w) ? p.device.w + '×' + p.device.h + ' px' : '')}</p></div></div>
+    box.innerHTML = `${p.included ? '' : '<div class="note warn" style="margin-bottom:10px">Peserta ini tidak disertakan dalam analisis dan laporan.</div>'}<div class="sec-title"><div><h2>${esc(p.label)} · ${esc(p.outlet)}</h2><p>${esc(p.role)} · ${esc(p.city)} · moderator ${esc(p.moderator)} · ${esc((p.device && p.device.w) ? p.device.w + '×' + p.device.h + ' px' : '')}</p></div></div>
       ${p.endNote ? `<div class="card" style="margin-bottom:12px;border-left:3px solid var(--serious)"><b>Sesi dihentikan moderator</b><div class="small" style="margin-top:4px">${esc(p.endNote)}</div></div>` : ''}
       <div class="card" style="padding:6px 8px"><table class="t"><thead><tr><th>Tugas</th><th>Hasil</th><th class="n">Waktu</th><th class="n">Salah ketuk</th><th>Alur</th><th></th></tr></thead><tbody>
       ${D.M.tasks.map(t => { const a = p.attempts.find(x => x.tid === t.id); if (!a) return `<tr><td><b>${t.id}</b></td><td class="muted">Belum dicoba</td><td></td><td></td><td></td><td></td></tr>`;
@@ -248,7 +248,7 @@
       </div>
       <div class="sec-title"><div><h2>Percobaan per peserta</h2></div></div>
       <div class="card" style="padding:6px 8px"><table class="t"><thead><tr><th>Peserta</th><th>Hasil</th><th class="n">Waktu</th><th class="n">Salah ketuk</th><th>Alur</th><th></th></tr></thead><tbody>
-        ${A.incAttempts(D, a => a.tid === tid).map(a => { const o = OUT.find(x => x[0] === a.result); return `<tr><td><b>${a.p.label}</b> <span class="muted small">${esc(a.p.outlet)}</span></td><td><span class="status ${a.result === 'direct' ? 'good' : a.result === 'indirect' ? 'warn' : a.result === 'assisted' ? 'blue' : 'bad'}"><i>${o[3]}</i>${o[1]}</span> ${attemptChips(a)}${a.resumed ? ' <span class="chip" data-tip="Sesi tertutup lalu dilanjutkan di tengah tugas ini. Waktu jeda tidak dihitung.">dilanjutkan</span>' : ''}</td><td class="n">${dur(a.dur)}${a.restarts ? `<div class="small muted" data-tip="Waktu sejak terakhir diulang">terakhir ${dur(a.lastDur)}</div>` : ''}</td><td class="n">${a.mis}</td><td>${pathHtml(a.path, t.expected)}</td><td><button class="btn sm" data-rp="${a.sid}|${a.tid}">Replay</button></td></tr>`; }).join('')}
+        ${A.incAttempts(D, a => a.tid === tid).map(a => { const o = OUT.find(x => x[0] === a.result); return `<tr><td><b>${esc(a.p.label)}</b> <span class="muted small">${esc(a.p.outlet)}</span></td><td><span class="status ${a.result === 'direct' ? 'good' : a.result === 'indirect' ? 'warn' : a.result === 'assisted' ? 'blue' : 'bad'}"><i>${o[3]}</i>${o[1]}</span> ${attemptChips(a)}${a.resumed ? ' <span class="chip" data-tip="Sesi tertutup lalu dilanjutkan di tengah tugas ini. Waktu jeda tidak dihitung.">dilanjutkan</span>' : ''}</td><td class="n">${dur(a.dur)}${a.restarts ? `<div class="small muted" data-tip="Waktu sejak terakhir diulang">terakhir ${dur(a.lastDur)}</div>` : ''}</td><td class="n">${a.mis}</td><td>${pathHtml(a.path, t.expected)}</td><td><button class="btn sm" data-rp="${a.sid}|${a.tid}">Replay</button></td></tr>`; }).join('')}
       </tbody></table></div>`;
     $$('[data-tk]', el).forEach(b => b.onclick = () => { view.task = b.getAttribute('data-tk'); render(); });
     $$('[data-hm]', el).forEach(r => r.onclick = () => go('screens', { screen: r.getAttribute('data-hm'), screenTask: tid }));
@@ -374,7 +374,7 @@
     if (!p) { el.innerHTML = `<div class="empty">${withData.length ? 'Tidak ada peserta yang disertakan.' : 'Belum ada sesi.'}<br><br>${allTgl}</div>`; const ra = $('#rpAll'); if (ra) ra.onchange = e => { view.rpAll = e.target.checked; render(); }; return; }
     if (!view.rpTid || !p.attempts.find(a => a.tid === view.rpTid)) view.rpTid = p.attempts.length ? p.attempts[0].tid : null;
     const a = p.attempts.find(x => x.tid === view.rpTid);
-    el.innerHTML = `<div class="row" style="margin-bottom:14px"><span class="small muted">Peserta</span><select class="inp" id="rpP">${ps.map(x => `<option value="${x.sid}" ${x.sid === p.sid ? 'selected' : ''}>${x.label} · ${esc(x.outlet)} (${esc(x.city)})${x.included ? '' : ' · tidak disertakan'}</option>`).join('')}</select>
+    el.innerHTML = `<div class="row" style="margin-bottom:14px"><span class="small muted">Peserta</span><select class="inp" id="rpP">${ps.map(x => `<option value="${x.sid}" ${x.sid === p.sid ? 'selected' : ''}>${esc(x.label)} · ${esc(x.outlet)} (${esc(x.city)})${x.included ? '' : ' · tidak disertakan'}</option>`).join('')}</select>
       <span class="small muted">Tugas</span><select class="inp" id="rpT">${p.attempts.map(x => `<option value="${x.tid}" ${x.tid === view.rpTid ? 'selected' : ''}>${x.tid} · ${esc(D.taskById[x.tid] ? D.taskById[x.tid].title : '')} (${OUT.find(o => o[0] === x.result)[1]})</option>`).join('')}</select><span class="spacer"></span>${allTgl}</div>
       ${p.included ? '' : '<div class="note warn" style="margin-bottom:12px">Peserta ini tidak disertakan dalam analisis. Replay tetap bisa diputar, tetapi datanya tidak masuk ke angka, heatmap, maupun laporan.</div>'}
       ${a ? `<div class="grid" style="grid-template-columns:340px minmax(0,1fr);align-items:start">
@@ -550,7 +550,7 @@
       <div class="grid g-side">
         <div>
           <div class="row" style="margin-bottom:10px"><h3 style="margin:0;font-size:16px">${sc} · ${esc(C.SCENARIOS[sc].title)}</h3><span class="spacer"></span>${view.fbTag ? `<span class="chip on">Tag: ${esc(view.fbTag)} <button id="clrTag">✕</button></span>` : ''}</div>
-          ${list.filter(f => !view.fbTag || f.answers.some(a => (tags[fkey(f, a)] || []).includes(view.fbTag))).map(f => `<div class="ans"><div class="who"><span class="rating-pill" data-tip="Skor kemudahan">${f.rating || '–'}</span><b>${f.p.label}</b> ${esc(f.p.outlet)} · ${esc(f.p.role)} · ${esc(f.p.city)}</div>
+          ${list.filter(f => !view.fbTag || f.answers.some(a => (tags[fkey(f, a)] || []).includes(view.fbTag))).map(f => `<div class="ans"><div class="who"><span class="rating-pill" data-tip="Skor kemudahan">${f.rating || '–'}</span><b>${esc(f.p.label)}</b> ${esc(f.p.outlet)} · ${esc(f.p.role)} · ${esc(f.p.city)}</div>
             ${f.answers.map(a => { const k = fkey(f, a); const tg = tags[k] || []; return `<div class="q">${esc(a.q)}</div><div class="a ${a.a ? '' : 'empty'}">${a.a ? esc(a.a) + (a.type === 'rating' ? ' / 5' : '') : 'Tidak dijawab'}</div>
               ${a.a ? `<div class="tools"><button class="star ${starred[k] ? 'on' : ''}" data-star="${esc(k)}" data-tip="${starred[k] ? 'Hapus dari bank kutipan' : 'Simpan ke bank kutipan (masuk laporan)'}">★</button>${tg.map(t => `<span class="chip tag">${esc(t)}<button data-untag="${esc(k)}" data-t="${esc(t)}">✕</button></span>`).join('')}<input list="taglist" data-tag="${esc(k)}" placeholder="+ tambah tag"></div>` : ''}`; }).join('')}</div>`).join('') || '<div class="empty">Belum ada jawaban untuk skenario ini.</div>'}
           <datalist id="taglist">${tagList.map(([t]) => `<option value="${esc(t)}">`).join('')}</datalist>
@@ -575,7 +575,7 @@
   };
   function quoteBank(quotes) {
     if (!quotes.length) return '<div class="empty">Belum ada kutipan. Klik ★ pada jawaban untuk menyimpannya di sini. Kutipan yang disimpan akan masuk ke laporan.</div>';
-    return quotes.map(({ f, a }) => `<div class="ans"><div class="who"><b>${f.p.label}</b> ${esc(f.p.outlet)} · ${esc(f.p.role)} · <span class="chip">${f.scenario}</span><span class="spacer"></span><button class="btn sm ghost" data-unstar="${esc(fkey(f, a))}">Hapus</button></div><div class="q">${esc(a.q)}</div><div class="a">“${esc(a.a)}”</div></div>`).join('');
+    return quotes.map(({ f, a }) => `<div class="ans"><div class="who"><b>${esc(f.p.label)}</b> ${esc(f.p.outlet)} · ${esc(f.p.role)} · <span class="chip">${f.scenario}</span><span class="spacer"></span><button class="btn sm ghost" data-unstar="${esc(fkey(f, a))}">Hapus</button></div><div class="q">${esc(a.q)}</div><div class="a">“${esc(a.a)}”</div></div>`).join('');
   }
 
   // ---------- findings
@@ -689,8 +689,8 @@
     $('#sRef').onclick = load;
     $('#sJson').onclick = () => download('ut-saldo-darurat.json', JSON.stringify(RAW), 'application/json');
     $('#sCsv').onclick = () => {
-      const rows = [['peserta', 'disertakan', 'outlet', 'peran', 'kota', 'moderator', 'tugas', 'hasil', 'durasi_detik', 'ketukan', 'salah_ketuk', 'alur']];
-      D.attempts.forEach(a => rows.push([a.p.label, a.p.included ? 'ya' : 'tidak', a.p.outlet, a.p.role, a.p.city, a.p.moderator, a.tid, a.result, Math.round(a.dur / 1000), a.taps.length, a.mis, a.path.join(' > ')]));
+      const rows = [['kode', 'nama_peserta', 'disertakan', 'outlet', 'peran', 'kota', 'moderator', 'tugas', 'hasil', 'durasi_detik', 'ketukan', 'salah_ketuk', 'alur']];
+      D.attempts.forEach(a => rows.push([a.p.code, a.p.name || '', a.p.included ? 'ya' : 'tidak', a.p.outlet, a.p.role, a.p.city, a.p.moderator, a.tid, a.result, Math.round(a.dur / 1000), a.taps.length, a.mis, a.path.join(' > ')]));
       download('ut-saldo-darurat-tugas.csv', rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n'), 'text/csv');
     };
     const dm = $('#sDemo'); if (dm) dm.onclick = loadDemo;

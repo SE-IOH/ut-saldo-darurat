@@ -20,7 +20,7 @@
     const findings = (CFG.findings || []).slice().sort((a, b) => b.sev - a.sev);
     const S = [];
     const kpi = (v, l) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-    const qHtml = (q) => `<div class="quote">“${esc(q.a.a)}”<small>${q.f.p.label} · ${esc(q.f.p.role)}, ${esc(q.f.p.city)} · ${q.f.scenario}</small></div>`;
+    const qHtml = (q) => `<div class="quote">“${esc(q.a.a)}”<small>${esc(q.f.p.label)} · ${esc(q.f.p.role)}, ${esc(q.f.p.city)} · ${q.f.scenario}</small></div>`;
 
     S.push(`<div class="slide cover"><div class="kicker" style="color:#FFD506">Laporan riset</div><h2>${esc(R.opts.title)}</h2><div class="lead">${esc(R.opts.sub)}<br>${o.participants} peserta${period ? ' · ' + period : ''}</div></div>`);
     S.push(`<div class="slide"><div class="brandbar"></div><div class="kicker">Tentang tes</div><h2>${o.participants} outlet mencoba 10 skenario Saldo Darurat</h2>
@@ -83,7 +83,7 @@
           <p class="small muted" style="margin:8px 0 0">Unduh PDF membuka dialog cetak. Pilih "Simpan sebagai PDF".</p></div>
         <div class="card" style="margin-top:14px"><h3>Peserta dalam laporan</h3><p class="sub">${D.participants.filter(p => p.included).length} dari ${D.participants.length} disertakan. Berlaku juga untuk seluruh dashboard.</p>
           <div class="row" style="margin-bottom:8px"><button class="btn sm" id="rAll">Semua</button><button class="btn sm" id="rNone">Kosongkan</button></div>
-          <div class="plist">${D.participants.map(p => `<label><input type="checkbox" data-pi="${p.sid}" ${p.included ? 'checked' : ''}><span><b>${p.label}</b> ${h.esc(p.outlet)}<br><span class="small muted">${h.esc(p.role)} · ${h.esc(p.city)} · ${p.done}/${p.total} berhasil</span></span></label>`).join('')}</div></div>
+          <div class="plist">${D.participants.map(p => `<label><input type="checkbox" data-pi="${p.sid}" ${p.included ? 'checked' : ''}><span><b>${h.esc(p.label)}</b> ${h.esc(p.outlet)}<br><span class="small muted">${h.esc(p.role)} · ${h.esc(p.city)} · ${p.done}/${p.total} berhasil</span></span></label>`).join('')}</div></div>
       </div><div class="slides" id="slides"></div></div>`;
     const draw = () => {
       const box = $('#slides'); const list = slides(ctx);
