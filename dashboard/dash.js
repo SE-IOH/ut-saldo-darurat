@@ -446,14 +446,35 @@
     // voice: play the recording that covers the replay's current moment, at the same speed
     const au = new Audio(); au.preload = 'auto'; window.__rpAudio = au; let aparts = [], acur = null, aOn = true, aBusy = false;
     const sess = (RAW.sessions || []).find(x => x.sid === a.sid) || {};
-    audioFor(a.sid).then(ps => {
+    const hm = ts => new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    // every voice problem is shown in the box, never swallowed
+    const audMsg = (html, bad) => { const el = $('#rpAudMsg'); if (el) { el.innerHTML = html; el.style.color = bad ? 'var(--crit-tx)' : ''; } };
+    au.onplaying = () => audMsg('Memutar.');
+    au.onerror = () => audMsg('Browser ini tidak bisa memutar file rekaman ini' + (acur && /webm/.test(acur.type || '') ? ' (format WebM dari Android; Safari sering tidak bisa). Buka dashboard di Chrome, atau unduh rekamannya.' : '. Coba unduh rekamannya.'), true);
+    audioFor(a.sid).then(async ps => {
       aparts = ps.filter(p => p.t1 >= a.start - 1000 && p.t0 <= (a.end || a.start) + 1000);
       const box = $('#rpAud'); if (!box) return;
       const rec = sess.audio && sess.audio.on;
       if (aparts.length) {
-        box.innerHTML = `<label class="row small" style="gap:6px"><input type="checkbox" id="rpAudOn" checked>🎙 Putar suara bersama replay</label><span class="small muted">${aparts.some(p => p.src === 'local') ? 'dari penyimpanan browser ini' : 'dari Google Drive'}${aparts.length > 1 ? ' · ' + aparts.length + ' bagian (ada jeda rekaman)' : ''}</span>`;
+        box.innerHTML = `<label class="row small" style="gap:6px"><input type="checkbox" id="rpAudOn" checked>🎙 Putar suara bersama replay</label><span class="small muted">${aparts.some(p => p.src === 'local') ? 'dari penyimpanan browser ini' : 'dari Google Drive'}${aparts.length > 1 ? ' · ' + aparts.length + ' bagian (ada jeda rekaman)' : ''}</span>
+          <span class="small" id="rpAudMsg">Memuat rekaman…</span><span class="small" id="rpAudDl"></span>`;
         $('#rpAudOn').onchange = e => { aOn = e.target.checked; audSync(); };
-      } else box.innerHTML = `<span class="small muted">🎙 ${ps.length ? 'Tidak ada rekaman suara selama tugas ini.' : rec ? 'Rekaman suara sesi ini belum diunggah (masih di ponsel moderator).' : 'Sesi ini tanpa rekaman suara.'}</span>`;
+        // download the recording before Play is pressed, so the browser lets it start with the replay
+        try {
+          for (const p of aparts) await partUrl(p);
+          const first = aparts[0]; acur = first; au.src = first.url;
+          if (a.start < first.t0) audMsg(`Siap. Rekaman baru mulai ${dur(first.t0 - a.start)} setelah tugas dimulai.`);
+          else audMsg('Siap.');
+          const dl = $('#rpAudDl'); if (dl) dl.innerHTML = aparts.map((p, i) => `<a href="${p.url}" download="rekaman-${esc(sess.name || a.sid)}-${i + 1}.${/mp4|aac/.test(p.type || '') ? 'm4a' : 'webm'}">Unduh${aparts.length > 1 ? ' bagian ' + (i + 1) : ' rekaman'}</a>`).join(' · ');
+        } catch (e) { audMsg('Gagal memuat rekaman dari Google Drive: ' + esc(e.message || String(e)) + ' <a href="#" id="rpAudRetry">Coba lagi</a>', true);
+          const r = $('#rpAudRetry'); if (r) r.onclick = ev => { ev.preventDefault(); aparts.forEach(p => { p.url = null; }); delete AUD[a.sid]; go('replay'); }; }
+      } else {
+        const where = ps.length ? `Rekaman sesi ini mencakup ${ps.map(p => hm(p.t0) + '–' + hm(p.t1)).join(', ')}, tidak selama tugas ini (${hm(a.start)}–${hm(a.end || a.start)}).`
+          : rec ? (ST.mode() === 'sheet' ? 'Rekaman suara sesi ini belum diunggah: buka panel moderator di ponsel yang dipakai dan ketuk Kirim data & rekaman sekarang.'
+            : 'Rekaman suara tersimpan di Google Drive. Dashboard ini belum terhubung ke Google Sheet (menu Pengaturan Data), jadi rekamannya tidak terlihat di sini.')
+          : 'Sesi ini tanpa rekaman suara.';
+        box.innerHTML = `<span class="small muted">🎙 ${where}</span>`;
+      }
     });
     async function audSync() {
       if (aBusy) return;
@@ -465,8 +486,10 @@
         if (acur !== p) { acur = p; au.src = await partUrl(p); }
         const want = (abs - p.t0) / 1000;
         if (Math.abs(au.currentTime - want) > 0.6) au.currentTime = want;
-        au.playbackRate = spd; if (au.paused) await au.play().catch(() => { });
-      } catch (e) { } finally { aBusy = false; }
+        au.playbackRate = spd;
+        if (au.paused) await au.play().then(() => audMsg('Memutar.'), err => audMsg(err && err.name === 'NotAllowedError'
+          ? 'Browser memblokir suara otomatis. Ketuk ❚❚ Jeda lalu ▶ Putar sekali lagi.' : 'Suara tidak bisa diputar: ' + esc(err && err.message || String(err)), true));
+      } catch (e) { audMsg('Rekaman gagal dimuat: ' + esc(e.message || String(e)), true); } finally { aBusy = false; }
     }
     let lastSync = 0;
     function ui() { if (!document.body.contains(tl)) { playing = false; au.pause(); return; }
@@ -480,7 +503,11 @@
     $('#rpPlay').onclick = () => {
       if (playing) { playing = false; au.pause(); $('#rpPlay').textContent = '▶ Putar'; return; }
       if (pos >= T) seek(0);
-      playing = true; last = 0; $('#rpPlay').textContent = '❚❚ Jeda'; raf = requestAnimationFrame(tick); lastSync = 0; audSync();
+      playing = true; last = 0; $('#rpPlay').textContent = '❚❚ Jeda'; raf = requestAnimationFrame(tick); lastSync = 0;
+      // Safari only allows sound that starts inside the tap: start the preloaded part right here
+      if (aOn && acur && acur.url) { const abs = t0 + pos; const p = aparts.find(x => abs >= x.t0 && abs <= x.t1); if (p === acur) { try { au.currentTime = Math.max(0, (abs - p.t0) / 1000); } catch (e) { } au.playbackRate = spd; au.play().catch(() => { }); }
+        else { au.muted = true; au.play().then(() => { au.pause(); au.muted = false; }, () => { au.muted = false; }); } }   // unlocks sound for a part that starts later
+      audSync();
     };
     $$('#rpSpd button').forEach(b => b.onclick = () => { spd = +b.dataset.s; au.playbackRate = spd; $$('#rpSpd button').forEach(x => x.classList.toggle('on', x === b)); });
     tl.onclick = e => { const r = tl.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * T); };

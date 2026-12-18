@@ -12,7 +12,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
   // Endpoint can be baked in here before deploying, or set from the moderator / dashboard settings.
-  const DEFAULT_ENDPOINT = '';
+  const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzqjXUHJWduTpjfDspzNsHrdbMPomN_FE7CxwqjOAYZW7JVfWk7XxweAgC2nBQvuSaj/exec';
   const BATCH = 50; // events per stored batch
 
   function endpoint() { return ls.get(K.endpoint, '') || DEFAULT_ENDPOINT; }
@@ -178,10 +178,29 @@
     const bin = atob(j.data); const b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
     return new Blob([b], { type: (j.type || 'audio/webm').split(';')[0] });
   }
+  // Sessions run while this browser had no Google Sheet link are kept on the phone only.
+  // Once a link is set, they can be sent to the Sheet; the server skips anything already there.
+  function localOnly() {
+    const db = localDb(); const sent = new Set(db.sentToSheet || []);
+    const isDemo = x => /\bdemo\b/.test((x.device && x.device.ua) || '');
+    const sessions = Object.values(db.sessions || {}).filter(x => !sent.has(x.sid) && !isDemo(x));
+    const ids = new Set(sessions.map(x => x.sid));
+    return { sessions, events: (db.events || []).filter(e => ids.has(e.sid)) };
+  }
+  async function pushLocal() {
+    if (mode() !== 'sheet') throw new Error('Belum terhubung ke Google Sheet');
+    const L = localOnly(); if (!L.sessions.length) return { sessions: 0, events: 0 };
+    L.sessions.forEach(x => enqueue({ session: x }));
+    for (let i = 0; i < L.events.length; i += BATCH) enqueue({ events: L.events.slice(i, i + BATCH) });
+    const r = await flush();
+    if (!r.ok) throw new Error(r.error);
+    const db = localDb(); db.sentToSheet = (db.sentToSheet || []).concat(L.sessions.map(x => x.sid)); localSave(db);
+    return { sessions: L.sessions.length, events: L.events.length };
+  }
   function modeLabel() { return { sheet: 'Google Sheet', db: 'Database artifact (bersama)', local: 'Lokal (perangkat ini)' }[mode()]; }
   // Local-mode only helpers (demo data / reset)
   function localReplace(db) { localSave(db); }
   function localClear() { localStorage.removeItem(K.local); }
 
-  g.UTSTORE = { endpoint, setEndpoint, mode, modeLabel, ready, isLocal, enqueue, flush, pendingCount, fetchAll, listSessions, getConfig, cachedConfig, saveConfig, test, audioUpload, audioFetch, localDb, localReplace, localClear };
+  g.UTSTORE = { endpoint, setEndpoint, mode, modeLabel, ready, isLocal, enqueue, flush, pendingCount, fetchAll, listSessions, getConfig, cachedConfig, saveConfig, test, audioUpload, audioFetch, localDb, localReplace, localClear, localOnly, pushLocal };
 })(window);

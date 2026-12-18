@@ -29,6 +29,19 @@
     device.style.height = VH + 'px';
   }
   window.addEventListener('resize', layout);
+  // On-screen keyboard: Android Chrome and iPhone Safari lay the keyboard over the page without making it smaller,
+  // so a sheet pinned to the bottom (feedback questions, moderator form) would sit under it. Lift those above it.
+  function kbInset() {
+    const vv = window.visualViewport; if (!vv || RENDER) return;
+    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    const open = kb > 80;
+    device.style.setProperty('--kb', (open ? kb / scale : 0) + 'px'); device.classList.toggle('kb', open);
+    const a = document.activeElement;
+    if (open && a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && a.closest('#ut, #mod')) setTimeout(() => a.scrollIntoView({ block: 'center' }), 60);
+  }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', kbInset); visualViewport.addEventListener('scroll', kbInset); }
+  document.addEventListener('focusin', () => setTimeout(kbInset, 350));
+  document.addEventListener('focusout', () => setTimeout(kbInset, 350));
 
   // ------------------------------------------------------------------ state
   let S = null;            // app state (balances etc.)
@@ -285,6 +298,17 @@
     ev.task = UT.task ? UT.task.id : null; ev.ph = UT.mode === 'run' ? 't' : (UT.mode === 'done' ? 'x' : 'o');
     buf.push(ev); saveSession();
     if (buf.length >= 40) commit();
+  }
+  // Full screen: a permission prompt (microphone) or a system gesture drops the browser out of full screen,
+  // and a page may only go back in on a tap. So the moderator's choice is remembered and the next tap restores it.
+  const FS = {
+    want: localStorage.getItem('ut_fs') === '1',
+    save() { try { localStorage.setItem('ut_fs', this.want ? '1' : '0'); } catch (e) { } },
+    enter() { const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => { }); }
+  };
+  if (!RENDER && document.fullscreenEnabled) {
+    document.addEventListener('click', () => { if (FS.want && !document.fullscreenElement) FS.enter(); }, true);
+    document.addEventListener('fullscreenchange', () => setTimeout(layout, 300));
   }
   function commit() {
     if (SESSION && remoteDirty) { remoteDirty = false; ST.enqueue({ session: sessionRecord() }); }
@@ -739,13 +763,26 @@
         g.remove(); startSession(Object.assign({}, f)); f.role = 'Pemilik';
       };
     },
+    // sessions recorded on this phone before it was linked to the Google Sheet
+    localBox() {
+      if (ST.mode() !== 'sheet') return '';
+      const L = ST.localOnly(); if (!L.sessions.length) return '';
+      return `<div class="lclbox"><b>${L.sessions.length} sesi hanya tersimpan di ponsel ini</b><span>Sesi ini dijalankan sebelum ponsel terhubung ke Google Sheet: ${esc(L.sessions.map(x => x.name || x.outlet).join(', '))}.</span>
+        <button class="mbtn" id="mPushLocal">Kirim ke Google Sheet</button><div class="err" id="mPushMsg"></div></div>`;
+    },
     refreshSync() { const el = $('#modSync'); if (el) el.textContent = ST.pendingCount() ? ST.pendingCount() + ' data menunggu dikirim' : 'Semua data terkirim'; },
     draw() {
       const ep = ST.endpoint();
-      let conn = `<div class="box"><h4>Penyimpanan data</h4>
+      // one box for everything this phone sends: session data and voice recordings go out with one button
+      const rec = recOk();
+      let conn = `<div class="box"><h4>Penyimpanan data &amp; rekaman</h4>
         <div class="stat"><span>Mode</span><b>${ST.modeLabel()}</b></div>
-        <div class="stat"><span>Status</span><b id="modSync"></b></div>
-        <button class="mbtn sec" id="mSync">Kirim data sekarang</button>
+        <div class="stat"><span>Data sesi</span><b id="modSync"></b></div>
+        <div class="sub-h">Tes mikrofon</div>${this.micBox()}
+        ${rec ? `<div class="sub-h">Rekaman suara di ponsel ini</div><div id="mRecList"><div class="note" style="margin:0">Memuat…</div></div>
+          ${ST.mode() === 'sheet' ? '' : '<div class="note">Rekaman disimpan di ponsel ini. Setelah URL Apps Script diisi, rekaman otomatis diunggah ke Google Drive saat sesi selesai.</div>'}` : ''}
+        <button class="mbtn" id="mSync">${rec && ST.mode() === 'sheet' ? 'Kirim data &amp; rekaman sekarang' : 'Kirim data sekarang'}</button><div class="err" id="mSyncMsg"></div>
+        ${this.localBox()}
         <label>URL Apps Script (dari tim riset)</label><input type="url" id="mEp" value="${esc(ep)}" placeholder="https://script.google.com/macros/s/.../exec">
         <button class="mbtn sec" id="mEpSave">Simpan & tes koneksi</button><div class="err" id="mEpMsg"></div></div>`;
       let body;
@@ -760,11 +797,11 @@
           <label>Rekam suara</label><div class="seg" id="mRec"><button class="${f.rec ? 'on' : ''}" data-v="1">Aktif</button><button class="${f.rec ? '' : 'on'}" data-v="0">Nonaktif</button></div>
           <div id="mRecBox" style="${f.rec ? '' : 'display:none'}">
             <button class="ck${f.consent ? ' on' : ''}" id="mConsent"><span class="cb"></span><span>Peserta sudah setuju suaranya direkam untuk keperluan riset.</span></button>
-            ${this.micBox()}
+            <div class="note">Tes mikrofon ada di kotak Penyimpanan data &amp; rekaman di bawah.</div>
           </div>
           <button class="mbtn" id="mStart">Mulai sesi</button><div class="err" id="mErr"></div>
           <div class="note">Setelah sesi dimulai, berikan ponsel ke peserta. Panel ini bisa dibuka lagi dengan menekan lama pojok kiri atas layar (jam) selama 1 detik.</div></div>
-          ${document.fullscreenEnabled ? '<div class="box"><button class="mbtn sec" id="mFull">Layar penuh</button><div class="note">Gunakan layar penuh supaya prototipe terasa seperti aplikasi asli.</div></div>' : ''}`;
+          ${document.fullscreenEnabled ? `<div class="box"><button class="mbtn sec" id="mFull">${document.fullscreenElement ? 'Keluar dari layar penuh' : 'Layar penuh'}</button><div class="note">Gunakan layar penuh supaya prototipe terasa seperti aplikasi asli.</div></div>` : ''}`;
       } else {
         const tasks = UT.tasks();
         body = `<div class="box"><h4>Sesi berjalan</h4>
@@ -776,15 +813,11 @@
           <button class="mbtn" id="mResumeCur">Lanjutkan sesi</button><div id="mEndBox" style="display:none"><label>Catatan penghentian sesi</label><textarea id="mEndNote" rows="2" placeholder="mis. Peserta harus melayani pelanggan"></textarea><button class="mbtn sec" id="mEndCancel">Batal</button></div><button class="mbtn warn" id="mEnd">Akhiri sesi</button></div>
           <div class="box"><h4>Rekam suara</h4><div id="mRecNow"></div>
             <div id="mRecCons" style="display:none"><button class="ck" id="mConsent2"><span class="cb"></span><span>Peserta sudah setuju suaranya direkam untuk keperluan riset.</span></button></div>
-            <button class="mbtn sec" id="mRecToggle"></button>${this.micBox()}</div>
+            <button class="mbtn sec" id="mRecToggle"></button></div>
           <div class="box"><h4>Peserta lain</h4><div class="note" style="margin:0">Sesi ini dijeda dan tetap bisa dilanjutkan dari daftar peserta.</div><button class="mbtn sec" id="mNew">Mulai sesi peserta baru</button></div>
-          ${document.fullscreenEnabled ? '<div class="box"><button class="mbtn sec" id="mFull">Layar penuh</button></div>' : ''}`;
+          ${document.fullscreenEnabled ? `<div class="box"><button class="mbtn sec" id="mFull">${document.fullscreenElement ? 'Keluar dari layar penuh' : 'Layar penuh'}</button></div>` : ''}`;
       }
       if (!SESSION || SESSION.status !== 'active') setTimeout(() => this.loadResume(), 0);
-      const recs = recOk() ? `<div class="box"><h4>Rekaman di ponsel ini</h4><div id="mRecList"><div class="note" style="margin:0">Memuat…</div></div>
-        ${ST.mode() === 'sheet' ? '<button class="mbtn sec" id="mRecUp">Unggah rekaman sekarang</button>' : '<div class="note">Rekaman disimpan di ponsel ini. Setelah URL Apps Script diisi, rekaman otomatis diunggah ke Google Drive selesai sesi.</div>'}
-        <div class="err" id="mRecUpMsg"></div></div>` : '';
-      conn += recs;
       const keepGuide = $('#mGuide');
       mod.innerHTML = `<div class="mh"><h2>Panel Moderator</h2><p>Hanya untuk moderator · v${C.version}</p>${SESSION && SESSION.status === 'active' ? '<button class="x" id="mClose">Tutup</button>' : ''}</div><div class="mb">${body}${conn}<div class="box"><a class="mbtn sec" style="margin-top:0;display:flex;align-items:center;justify-content:center;text-decoration:none" href="dashboard/index.html">Buka dashboard</a></div></div>`;
       if (keepGuide) mod.appendChild(keepGuide);   // a background refresh must not close the guide
@@ -955,8 +988,25 @@
       const back = () => { this.close(); if (SESSION && SESSION.status === 'active' && UT.mode === 'idle') UT.brief(); };
       on('mClose', back);
       on('mResumeCur', back);
-      on('mFull', () => { const el = document.documentElement; (el.requestFullscreen ? el.requestFullscreen() : Promise.resolve()).then(() => setTimeout(layout, 300)).catch(() => { }); });
-      on('mSync', () => { commit(); ST.flush().then(r => { this.refreshSync(); if (!r.ok) $('#mEpMsg').textContent = 'Belum terkirim: ' + r.error; }); });
+      on('mFull', () => {
+        if (document.fullscreenElement) { FS.want = false; FS.save(); document.exitFullscreen().catch(() => { }); }
+        else { FS.want = true; FS.save(); FS.enter(); }
+        setTimeout(() => this.draw(), 400);
+      });
+      on('mPushLocal', async () => {
+        const b = $('#mPushLocal'), m = $('#mPushMsg'); b.disabled = true; b.textContent = 'Mengirim…'; m.textContent = '';
+        try { const r = await ST.pushLocal(); m.style.color = '#1b7f4b'; m.textContent = `Terkirim: ${r.sessions} sesi, ${r.events} kejadian.`; b.remove(); this.loadResume(); }
+        catch (e) { b.disabled = false; b.textContent = 'Coba kirim lagi'; m.style.color = '#C62828'; m.textContent = 'Gagal: ' + e.message; }
+      });
+      on('mSync', async () => {
+        const b = $('#mSync'), m = $('#mSyncMsg'); const label = b.innerHTML; b.disabled = true; b.textContent = 'Mengirim…'; m.style.color = '#666'; m.textContent = '';
+        commit(); const r = await ST.flush(); this.refreshSync();
+        let err = r.ok ? '' : 'Data belum terkirim: ' + r.error;
+        if (recOk() && ST.mode() === 'sheet') { try { await REC.uploadPending(); } catch (e) { err += (err ? ' · ' : '') + 'Rekaman belum terunggah: ' + e.message; } this.refreshRec(); }
+        if (!b.isConnected) return;
+        b.disabled = false; b.innerHTML = label;
+        m.style.color = err ? '#C62828' : '#1b7f4b'; m.textContent = err || 'Semua data terkirim.';
+      });
       on('mEpSave', async () => {
         const v = $('#mEp').value.trim(); ST.setEndpoint(v); const msg = $('#mEpMsg'); msg.style.color = '#666'; msg.textContent = 'Menguji…';
         try { await ST.test(); msg.style.color = '#1b7f4b'; msg.textContent = v ? 'Terhubung ke Google Sheet.' : 'Mode lokal.'; CFGM = C.merged(await ST.getConfig()); this.draw(); }
@@ -968,6 +1018,13 @@
         if (!f.name || !f.outlet || !f.city || !f.moderator) { $('#mErr').textContent = 'Lengkapi nama peserta, nama toko, kota, dan moderator.'; return; }
         localStorage.setItem('ut_mod_name', f.moderator);
         if (f.rec && !f.consent) { $('#mErr').textContent = 'Centang persetujuan peserta untuk merekam suara, atau pilih Nonaktif.'; return; }
+        // on the hosted site, a session without the Sheet link stays on this phone only: warn once
+        const b0 = $('#mStart');
+        if (ST.mode() === 'local' && !b0.dataset.sure && localStorage.getItem('ut_allow_local') !== '1') {
+          b0.dataset.sure = '1'; b0.textContent = 'Tetap mulai tanpa Google Sheet';
+          $('#mErr').textContent = 'Ponsel ini belum terhubung ke Google Sheet, jadi data sesi hanya tersimpan di ponsel ini. Tempel URL Apps Script di kotak Penyimpanan data, lalu ketuk Simpan & tes koneksi.';
+          return;
+        }
         this.showGuide();
       });
       const recSeg = $('#mRec'); if (recSeg) recSeg.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.form.rec = b.dataset.v === '1'; localStorage.setItem('ut_rec_on', this.form.rec ? '1' : '0'); recSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('#mRecBox').style.display = this.form.rec ? '' : 'none'; };
@@ -982,7 +1039,6 @@
         a.consent = true; a.on = true; a.format = REC.format().label; delete a.lastError; remoteDirty = true; saveSession();
         REC.start(SESSION.sid).then(() => this.refreshRec()).catch(e => { a.lastError = e.message; this.refreshRec(); });
       });
-      on('mRecUp', () => { const m = $('#mRecUpMsg'); m.style.color = '#666'; m.textContent = 'Mengunggah…'; REC.uploadPending().then(() => { m.textContent = ''; this.refreshRec(); }); });
       on('mPick', () => this.openPicker());
       on('mNew', () => {
         const b = $('#mNew'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Ketuk lagi untuk menjeda sesi ini'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Mulai sesi peserta baru'; } }, 4000); return; }

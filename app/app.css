@@ -509,3 +509,8 @@ body:not(.mobile) #device{border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.
 #mGuide .err{font-size:12px;color:#C62828}
 #mGuide .mbtn{display:flex;align-items:center;justify-content:center}
 #mod .rs .rt .rs-ts{color:#5B2BB5;font-weight:700}
+#mod .lclbox{margin-top:12px;padding:12px;border-radius:12px;background:#FFF4DB;color:#6b4600;font-size:12px;line-height:17px}#mod .lclbox b{display:block;font-size:13px;margin-bottom:2px}#mod .lclbox .mbtn{margin-top:10px}
+#mod .box .sub-h{margin:12px 0 4px;font-size:12px;font-weight:800;color:#5B2BB5}
+#mod .mbtn{display:flex;align-items:center;justify-content:center;text-align:center}
+#device.kb #ut .ut-sheet{bottom:var(--kb);max-height:calc(100% - var(--kb) - 24px)!important;border-radius:24px}
+#device.kb #mod .mb{padding-bottom:calc(var(--kb) + 16px)}

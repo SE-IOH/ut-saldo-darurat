@@ -6,7 +6,6 @@ Prototipe usability testing fitur Saldo Darurat (outlet balance loan) dan dashbo
 - Dashboard: `https://<username>.github.io/<nama-repo>/dashboard/`
 
 Data disimpan di Google Sheet dan rekaman suara di Google Drive lewat Google Apps Script.
-Link Apps Script **tidak** disimpan di repo ini. Link itu ditempel sekali di setiap ponsel moderator
-(Panel moderator → Penyimpanan data) dan di dashboard (Pengaturan → Sumber data).
+Link Apps Script sudah tertanam di `shared/store.js` (DEFAULT_ENDPOINT), jadi ponsel dan dashboard langsung terhubung.
 
 Panel moderator dan dashboard dikunci PIN moderator.

@@ -87,6 +87,7 @@
     { title: 'Sebelum pelaksanaan', items: [
       'Perkenalkan diri dan maksud datang ke outlet ingin melakukan testing layanan baru menggunakan aplikasi testing iSimpel+.',
       'Jelaskan sesi ini akan memakan waktu paling tidak 60 menit dan akan diberikan insentif setelah selesai sesi (beri tahukan insentif dan nilainya).',
+      'Sesi ini akan direkam. Rekaman maupun data yang diberikan pada sesi ini hanya akan digunakan untuk riset internal dan tidak akan disebarluaskan.',
       'Karena aplikasi testing, fungsinya terbatas. Akan terdapat hal-hal yang tidak dapat diakses atau digunakan di luar hal yang ditest.',
       'Tidak ada jawaban benar atau salah, silakan berikan jawaban dan pendapat sejujur-jujurnya. Kita menguji desain aplikasi bukan menguji user.',
       'Adanya fitur/layanan pada tahap testing, bukan berarti fitur/layanan ini akan ada di aplikasi sesungguhnya.'] },
